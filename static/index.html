@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ふらっとルート｜散歩・ドライブ ランダム寄り道ナビ</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-icon">🧭</span>
+      <div>
+        <h1>ふらっとルート</h1>
+        <p class="brand-sub">距離・時間・次の予定に合わせて、毎回ちがう散歩＆ドライブを提案</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnOpenFavorites" class="btn-ghost" type="button">
+        ⭐ お気に入り <span id="favCountBadge" class="badge">0</span>
+      </button>
+      <button id="btnThemeToggle" class="btn-ghost" type="button" title="昼/夜テーマ切替">
+        🌙 夜間表示
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左サイドバー：条件入力＆結果パネル -->
+    <aside class="sidebar">
+      <!-- 移動手段切替 -->
+      <section class="card compact">
+        <div class="segmented" role="tablist" aria-label="移動手段">
+          <button type="button" class="seg-btn active" data-transport="walk">🚶 徒歩（散歩）</button>
+          <button type="button" class="seg-btn" data-transport="drive">🚗 車（ドライブ）</button>
+        </div>
+      </section>
+
+      <!-- 出発・到着地点 -->
+      <section class="card">
+        <div class="section-head">
+          <h2>📍 出発・到着地点</h2>
+          <label class="toggle-inline">
+            <input type="checkbox" id="chkLoop" checked />
+            <span>自宅 → 自宅（周回）</span>
+          </label>
+        </div>
+
+        <div class="field-group">
+          <label for="startInput">スタート地点（自宅など）</label>
+          <div class="input-row">
+            <input id="startInput" type="text" placeholder="駅名・住所・地名を入力（例: 東京駅）" />
+            <button id="btnSearchStart" class="btn-secondary" type="button">検索</button>
+          </div>
+          <div class="quick-actions">
+            <button id="btnUseGps" class="btn-chip" type="button">📡 現在地</button>
+            <button id="btnLoadHome" class="btn-chip" type="button">🏠 登録した自宅</button>
+            <button id="btnSaveHome" class="btn-chip" type="button">💾 ここを自宅登録</button>
+            <button id="btnPickStartOnMap" class="btn-chip" type="button">🗺️ 地図で指定</button>
+          </div>
+          <div id="startSearchResults" class="search-dropdown hidden"></div>
+          <p id="startCoordInfo" class="coord-hint">未設定（現在地・検索・地図クリックで設定）</p>
+        </div>
+
+        <div id="endPointBlock" class="field-group hidden">
+          <label for="endInput">ゴール地点（次の予定の場所など）</label>
+          <div class="input-row">
+            <input id="endInput" type="text" placeholder="ゴール地点を検索" />
+            <button id="btnSearchEnd" class="btn-secondary" type="button">検索</button>
+          </div>
+          <div class="quick-actions">
+            <button id="btnPickEndOnMap" class="btn-chip" type="button">🗺️ 地図でゴール指定</button>
+          </div>
+          <div id="endSearchResults" class="search-dropdown hidden"></div>
+          <p id="endCoordInfo" class="coord-hint">ゴール地点を指定してください</p>
+        </div>
+      </section>
+
+      <!-- 距離・時間・「次の予定まで」設定 -->
+      <section class="card">
+        <div class="section-head">
+          <h2>🎯 どうやって決める？</h2>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="distance">📏 距離</button>
+          <button type="button" class="mode-tab" data-mode="duration">⏱️ 時間</button>
+          <button type="button" class="mode-tab" data-mode="until_time">🕒 〇時まで</button>
+        </div>
+
+        <!-- 距離モード -->
+        <div id="panelDistance" class="mode-panel">
+          <div id="distancePresets" class="preset-row"></div>
+          <div class="slider-row">
+            <input id="distanceSlider" type="range" min="0.5" max="10" step="0.5" value="1.0" />
+            <div class="unit-input">
+              <input id="distanceInput" type="number" min="0.3" max="120" step="0.1" value="1.0" />
+              <span>km</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 時間モード -->
+        <div id="panelDuration" class="mode-panel hidden">
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-dur="15">15分</button>
+            <button type="button" class="preset-btn active" data-dur="30">30分</button>
+            <button type="button" class="preset-btn" data-dur="45">45分</button>
+            <button type="button" class="preset-btn" data-dur="60">60分</button>
+            <button type="button" class="preset-btn" data-dur="90">90分</button>
+          </div>
+          <div class="slider-row">
+            <input id="durationSlider" type="range" min="10" max="180" step="5" value="30" />
+            <div class="unit-input">
+              <input id="durationInput" type="number" min="8" max="360" step="5" value="30" />
+              <span>分</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 次の予定（〇時）までモード -->
+        <div id="panelUntilTime" class="mode-panel hidden">
+          <p class="helper-note">「次の予定まで時間あるな、どこ行こう…」を自動で解決！</p>
+          <div class="until-grid">
+            <div>
+              <label for="untilTimeInput">次の予定（戻りたい時刻）</label>
+              <input id="untilTimeInput" type="time" />
+            </div>
+            <div>
+              <label for="bufferSelect">余裕バッファ</label>
+              <select id="bufferSelect">
+                <option value="5">5分前着</option>
+                <option value="10" selected>10分前着</option>
+                <option value="15">15分前着</option>
+                <option value="20">20分前着</option>
+              </select>
+            </div>
+          </div>
+          <div id="untilPreview" class="until-preview"></div>
+        </div>
+      </section>
+
+      <!-- 道の条件＆寄り道スポット -->
+      <section class="card">
+        <div class="section-head">
+          <h2>🛣️ 道のこだわり</h2>
+        </div>
+        <div class="chip-grid" id="roadOptions">
+          <button type="button" class="option-chip" id="optMajorRoads">🛣️ 大道路を優先</button>
+          <button type="button" class="option-chip" id="optBrightNight">🌙 夜間は明るい道</button>
+          <button type="button" class="option-chip" id="optQuietStreets">🌿 静かな裏道</button>
+        </div>
+        <p id="nightSuggestNote" class="night-note hidden">🌙 夜間帯です。「夜間は明るい道」をONにすると街灯や大通り沿いを優先します。</p>
+
+        <div class="section-head mt-14">
+          <h2>📍 勝手に寄り道したい場所</h2>
+          <span class="sub-hint">複数選択OK</span>
+        </div>
+        <div class="chip-grid" id="poiChips">
+          <button type="button" class="poi-chip active" data-cat="convenience">🏪 コンビニ</button>
+          <button type="button" class="poi-chip" data-cat="park">🌳 公園</button>
+          <button type="button" class="poi-chip" data-cat="cafe">☕ カフェ</button>
+          <button type="button" class="poi-chip" data-cat="toilets">🚻 トイレ</button>
+          <button type="button" class="poi-chip" data-cat="bakery">🥐 パン・スイーツ</button>
+          <button type="button" class="poi-chip" data-cat="shrine_temple">⛩️ 神社・お寺</button>
+          <button type="button" class="poi-chip" data-cat="bookstore">📚 本屋</button>
+          <button type="button" class="poi-chip" data-cat="viewpoint">🌅 景色・水辺</button>
+        </div>
+
+        <label class="checkbox-row mt-10">
+          <input type="checkbox" id="chkIncludeStay" checked />
+          <span>寄り道の滞在目安（コンビニ5分・カフェ15分等）も所要時間に含める</span>
+        </label>
+      </section>
+
+      <!-- 生成ボタン -->
+      <div class="cta-bar">
+        <button id="btnGenerate" class="btn-primary" type="button">
+          ✨ ルートをおまかせ提案！
+        </button>
+        <button id="btnReroll" class="btn-accent hidden" type="button">
+          🎲 同じ条件で別ルート！
+        </button>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- 生成結果カード -->
+      <section id="resultCard" class="card result-card hidden">
+        <div class="result-header">
+          <span id="resDirectionBadge" class="dir-badge">北東まわり</span>
+          <h2 id="resTitle">ルート名</h2>
+        </div>
+
+        <div id="resUntilBanner" class="until-result hidden"></div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label">距離</span>
+            <strong id="resDistance">0.0 km</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">合計時間</span>
+            <strong id="resTotalMin">0 分</strong>
+            <small id="resTimeDetail">移動0分 + 寄り道0分</small>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">ゴール予想</span>
+            <strong id="resEta">--:--</strong>
+          </div>
+        </div>
+
+        <div id="resTags" class="tag-row"></div>
+        <div id="resTips" class="tips-box hidden"></div>
+
+        <!-- 寄り道スポット一覧 -->
+        <div class="stops-section">
+          <h3>🚩 組み込まれた寄り道スポット</h3>
+          <ul id="resStopsList" class="stops-list"></ul>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="result-actions">
+          <a id="btnGoogleMaps" class="btn-gmaps" href="#" target="_blank" rel="noopener noreferrer">
+            🧭 Googleマップで道案内を開く
+          </a>
+          <button id="btnSaveFavorite" class="btn-fav" type="button">
+            ⭐ お気に入り登録
+          </button>
+        </div>
+
+        <!-- ターンバイターン道案内 -->
+        <details class="steps-details">
+          <summary>📋 ルートの道案内ステップを見る（<span id="stepsCount">0</span>件）</summary>
+          <ol id="resStepsList" class="steps-list"></ol>
+        </details>
+      </section>
+    </aside>
+
+    <!-- 右側：地図エリア -->
+    <section class="map-pane">
+      <div id="map"></div>
+      <div id="mapPickBanner" class="map-pick-banner hidden">
+        <span>🗺️ 地図上をクリックして地点を選択してください</span>
+        <button id="btnCancelMapPick" type="button">キャンセル</button>
+      </div>
+      <button id="btnTrackMe" class="map-fab" type="button" title="現在地を地図に表示">
+        📡
+      </button>
+      <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <p>周辺スポットと最適なルートを探索中…</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- お気に入り保存モーダル -->
+  <div id="saveFavModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3>⭐ お気に入りルートを登録</h3>
+        <button type="button" class="modal-close" data-close="saveFavModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="favNameInput">ルート名</label>
+        <input id="favNameInput" type="text" placeholder="例: 夜のコンビニ寄り道1kmコース" />
+        <label for="favMemoInput" class="mt-10">メモ（任意）</label>
+        <textarea id="favMemoInput" rows="3" placeholder="例: 街灯が多くて歩きやすい、カフェが美味しい"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" data-close="saveFavModal">キャンセル</button>
+        <button type="button" id="btnConfirmSaveFav" class="btn-primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- お気に入り一覧モーダル -->
+  <div id="favListModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content modal-lg">
+      <div class="modal-head">
+        <h3>⭐ お気に入りルート一覧</h3>
+        <button type="button" class="modal-close" data-close="favListModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="fav-toolbar">
+          <span class="sub-hint">ブラウザ＆サーバー両方に自動保存されます</span>
+          <div class="fav-io">
+            <button id="btnExportFavs" type="button" class="btn-chip">📤 バックアップ書き出し</button>
+            <label class="btn-chip file-label">
+              📥 読み込み
+              <input id="inputImportFavs" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="favListContainer" class="fav-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
