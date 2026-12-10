@@ -407,7 +407,7 @@
 
     const lineColor = route.transport === "drive"
       ? (state.darkTheme ? "#60a5fa" : "#2563eb")
-      : (state.darkTheme ? "#2dd4bf" : "#0f9d7a");
+      : (state.darkTheme ? "#fb923c" : "#f97316");
 
     if (route.geometry && route.geometry.coordinates) {
       routeLayer = L.geoJSON(route.geometry, {
@@ -861,6 +861,23 @@
 
     // テーマ切替
     $("btnThemeToggle").addEventListener("click", () => applyTheme(!state.darkTheme));
+
+    // パンダロゴクリックでころころジャンプ
+    const pandaBtn = $("pandaLogoBtn");
+    if (pandaBtn) {
+      const pandaMsgs = [
+        "🐼 ころころ〜！今日はどこ歩こう？",
+        "🐼 おなかすいたらコンビニやカフェに寄ろう♪",
+        "🐼 次の予定までちょっとだけ寄り道しよ〜！",
+        "🐼 ぽよんっ！別ルートボタンで何度でも探せるよ",
+      ];
+      pandaBtn.addEventListener("click", () => {
+        pandaBtn.classList.remove("happy");
+        void pandaBtn.offsetWidth;
+        pandaBtn.classList.add("happy");
+        showToast(pandaMsgs[Math.floor(Math.random() * pandaMsgs.length)]);
+      });
+    }
 
     // お気に入りモーダル
     $("btnSaveFavorite").addEventListener("click", openSaveFavModal);

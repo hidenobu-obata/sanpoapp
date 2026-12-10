@@ -3,17 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ふらっとルート｜散歩・ドライブ ランダム寄り道ナビ</title>
+  <title>ふらっとルート｜パンダとお散歩・ドライブ ランダム寄り道ナビ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="brand">
-      <span class="brand-icon">🧭</span>
-      <div>
-        <h1>ふらっとルート</h1>
-        <p class="brand-sub">距離・時間・次の予定に合わせて、毎回ちがう散歩＆ドライブを提案</p>
+      <!-- ころころ転がるゆるかわパンダロゴ -->
+      <div class="panda-stage" id="pandaLogoBtn" title="クリックするとパンダがよろこぶよ！">
+        <div class="panda-roller">
+          <svg class="panda-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="ころころパンダロゴ">
+            <!-- 耳 -->
+            <circle cx="24" cy="24" r="14" fill="#3a2a22" />
+            <circle cx="76" cy="24" r="14" fill="#3a2a22" />
+            <circle cx="24" cy="24" r="6" fill="#ffedd5" opacity="0.45" />
+            <circle cx="76" cy="24" r="6" fill="#ffedd5" opacity="0.45" />
+            <!-- まんまる顔（ころころ用） -->
+            <circle cx="50" cy="54" r="38" fill="#ffffff" stroke="#3a2a22" stroke-width="4.5" />
+            <!-- ちいさな手足シルエット風 -->
+            <ellipse cx="20" cy="70" rx="7" ry="5" transform="rotate(-25 20 70)" fill="#3a2a22" />
+            <ellipse cx="80" cy="70" rx="7" ry="5" transform="rotate(25 80 70)" fill="#3a2a22" />
+            <!-- 目の黒ぶち（ゆるく垂れ目） -->
+            <ellipse cx="35" cy="52" rx="10.5" ry="12" transform="rotate(14 35 52)" fill="#3a2a22" />
+            <ellipse cx="65" cy="52" rx="10.5" ry="12" transform="rotate(-14 65 52)" fill="#3a2a22" />
+            <!-- きらきら目 -->
+            <circle cx="37" cy="49" r="3.6" fill="#ffffff" />
+            <circle cx="33" cy="54" r="1.6" fill="#ffffff" />
+            <circle cx="63" cy="49" r="3.6" fill="#ffffff" />
+            <circle cx="67" cy="54" r="1.6" fill="#ffffff" />
+            <!-- ぽわっとオレンジほっぺ -->
+            <ellipse cx="24" cy="62" rx="6.5" ry="4" fill="#fb923c" opacity="0.72" />
+            <ellipse cx="76" cy="62" rx="6.5" ry="4" fill="#fb923c" opacity="0.72" />
+            <!-- 鼻とにっこり口 -->
+            <ellipse cx="50" cy="60" rx="4.5" ry="3.2" fill="#3a2a22" />
+            <path d="M43 66 Q50 73 57 66" fill="none" stroke="#3a2a22" stroke-width="3.2" stroke-linecap="round" />
+            <!-- 頭の小さなオレンジリボン/葉っぱ -->
+            <ellipse cx="50" cy="17" rx="6" ry="3.5" transform="rotate(-18 50 17)" fill="#f97316" />
+          </svg>
+        </div>
+        <div class="panda-shadow"></div>
+      </div>
+      <div class="brand-text">
+        <h1>ふらっとルート <span class="brand-pill">🐾 おさんぽ＆ドライブ</span></h1>
+        <p class="brand-sub">距離・時間・次の予定にあわせて、ころころ気ままに寄り道ルートを提案♪</p>
       </div>
     </div>
     <div class="header-actions">
@@ -32,7 +68,7 @@
       <!-- 移動手段切替 -->
       <section class="card compact">
         <div class="segmented" role="tablist" aria-label="移動手段">
-          <button type="button" class="seg-btn active" data-transport="walk">🚶 徒歩（散歩）</button>
+          <button type="button" class="seg-btn active" data-transport="walk">🚶 徒歩（お散歩）</button>
           <button type="button" class="seg-btn" data-transport="drive">🚗 車（ドライブ）</button>
         </div>
       </section>
@@ -121,7 +157,7 @@
 
         <!-- 次の予定（〇時）までモード -->
         <div id="panelUntilTime" class="mode-panel hidden">
-          <p class="helper-note">「次の予定まで時間あるな、どこ行こう…」を自動で解決！</p>
+          <p class="helper-note">「次の予定まで時間あるな、どこ行こう…」をパンダが解決🐼</p>
           <div class="until-grid">
             <div>
               <label for="untilTimeInput">次の予定（戻りたい時刻）</label>
@@ -154,7 +190,7 @@
         <p id="nightSuggestNote" class="night-note hidden">🌙 夜間帯です。「夜間は明るい道」をONにすると街灯や大通り沿いを優先します。</p>
 
         <div class="section-head mt-14">
-          <h2>📍 勝手に寄り道したい場所</h2>
+          <h2>🐾 勝手に寄り道したい場所</h2>
           <span class="sub-hint">複数選択OK</span>
         </div>
         <div class="chip-grid" id="poiChips">
@@ -177,10 +213,10 @@
       <!-- 生成ボタン -->
       <div class="cta-bar">
         <button id="btnGenerate" class="btn-primary" type="button">
-          ✨ ルートをおまかせ提案！
+          🐼 ルートをおまかせ提案！
         </button>
         <button id="btnReroll" class="btn-accent hidden" type="button">
-          🎲 同じ条件で別ルート！
+          🎲 同じ条件で別ルートをころころ！
         </button>
       </div>
 
@@ -240,7 +276,9 @@
 
     <!-- 右側：地図エリア -->
     <section class="map-pane">
-      <div id="map"></div>
+      <div class="map-frame">
+        <div id="map"></div>
+      </div>
       <div id="mapPickBanner" class="map-pick-banner hidden">
         <span>🗺️ 地図上をクリックして地点を選択してください</span>
         <button id="btnCancelMapPick" type="button">キャンセル</button>
@@ -249,8 +287,22 @@
         📡
       </button>
       <div id="loadingOverlay" class="loading-overlay hidden">
-        <div class="spinner"></div>
-        <p>周辺スポットと最適なルートを探索中…</p>
+        <div class="loading-panda-wrap">
+          <svg class="loading-panda-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="14" fill="#3a2a22" />
+            <circle cx="76" cy="24" r="14" fill="#3a2a22" />
+            <circle cx="50" cy="54" r="38" fill="#ffffff" stroke="#3a2a22" stroke-width="4.5" />
+            <ellipse cx="35" cy="52" rx="10.5" ry="12" transform="rotate(14 35 52)" fill="#3a2a22" />
+            <ellipse cx="65" cy="52" rx="10.5" ry="12" transform="rotate(-14 65 52)" fill="#3a2a22" />
+            <circle cx="37" cy="49" r="3.6" fill="#ffffff" />
+            <circle cx="63" cy="49" r="3.6" fill="#ffffff" />
+            <ellipse cx="24" cy="62" rx="6.5" ry="4" fill="#fb923c" opacity="0.8" />
+            <ellipse cx="76" cy="62" rx="6.5" ry="4" fill="#fb923c" opacity="0.8" />
+            <ellipse cx="50" cy="60" rx="4.5" ry="3.2" fill="#3a2a22" />
+            <path d="M43 66 Q50 73 57 66" fill="none" stroke="#3a2a22" stroke-width="3.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p>パンダがころころ寄り道ルートを探し中…</p>
       </div>
     </section>
   </main>
